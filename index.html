@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KEYGRID DJ</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%225%22 fill=%22%23171920%22/><path d=%22M8 22V18M16 22V10M24 22V14%22 stroke=%22%23c7ff3c%22 stroke-width=%224%22/></svg>" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="console">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark"><span></span><span></span><span></span></div>
+          <div>
+            <h1>KEYGRID</h1>
+            <p>DJ WORKSTATION</p>
+          </div>
+        </header>
+
+      <section class="transport">
+        <div class="deck deck-a">
+          <div class="deck-head">
+            <div class="deck-label"><span class="status-dot"></span> DECK A</div>
+            <div class="bpm"><strong id="bpmA">128.0</strong><span>BPM</span></div>
+          </div>
+          <div class="deck-body">
+            <div class="platter-wrap">
+              <div class="platter" id="platterA">
+                <div class="grooves"></div>
+                <div class="record-label label-a">
+                  <div class="label-text">AFTER<br>HOURS</div>
+                  <div class="label-hole"></div>
+                </div>
+              </div>
+              <div class="cue-light"></div>
+            </div>
+            <div class="track">
+              <div class="track-meta">
+                <div>
+                  <p class="track-name" id="trackAName">Midnight Motion</p>
+                  <p class="track-artist" id="trackAArtist">Glass Houses</p>
+                </div>
+                <span class="track-key">AM</span>
+              </div>
+              <div class="waveform" id="waveformA"></div>
+              <div class="time-row">
+                <span id="timeA">01:24</span>
+                <span id="remainingA">-02:36</span>
+              </div>
+              <div class="track-progress"><div id="progressA"></div></div>
+            </div>
+          </div>
+          <div class="deck-controls">
+            <button class="transport-btn" id="prevA" title="Rewind"><span class="prev-icon"></span></button>
+            <button class="transport-btn play" id="playA" title="Play deck A"><span class="play-icon"></span></button>
+            <button class="transport-btn" id="cueA" title="Cue deck A"><span>CUE</span></button>
+          </div>
+        </div>
+
+        <div class="mixer">
+          <div class="mixer-top">
+            <div class="channel">
+              <span class="channel-name">A</span>
+              <div class="gain-track"><div class="gain-fill" id="gainFillA"></div><button class="gain-knob" id="gainA" style="--pos: 68%"></button></div>
+              <span class="tiny-label">GAIN</span>
+            </div>
+            <div class="meters">
+              <div class="meter"><div class="meter-leds" id="meterA"></div><span>A</span></div>
+              <div class="meter"><div class="meter-leds" id="meterB"></div><span>B</span></div>
+            </div>
+            <div class="channel">
+              <span class="channel-name">B</span>
+              <div class="gain-track"><div class="gain-fill" id="gainFillB"></div><button class="gain-knob" id="gainB" style="--pos: 62%"></button></div>
+              <span class="tiny-label">GAIN</span>
+            </div>
+          </div>
+
+          <div class="eq-grid">
+            <div class="eq-column">
+              <button class="eq-knob high" style="--angle:-18deg"></button><span>HI</span>
+              <button class="eq-knob mid" style="--angle:8deg"></button><span>MID</span>
+              <button class="eq-knob low" style="--angle:22deg"></button><span>LOW</span>
+            </div>
+            <div class="xfader-wrap">
+              <div class="xfader-labels"><span>A</span><span>MASTER</span><span>B</span></div>
+              <div class="xfader-track"><div class="xfader-center"></div><button id="xfader" class="xfader" style="--xfader:50%"></button></div>
+            </div>
+            <div class="eq-column">
+              <button class="eq-knob high" style="--angle:12deg"></button><span>HI</span>
+              <button class="eq-knob mid" style="--angle:-10deg"></button><span>MID</span>
+              <button class="eq-knob low" style="--angle:-24deg"></button><span>LOW</span>
+            </div>
+          </div>
+
+          <div class="master-row">
+            <div class="master-level">
+              <span>MASTER</span>
+              <div class="master-track"><button class="master-knob" style="--pos:72%"></button></div>
+            </div>
+            <div class="master-level phones">
+              <span>PHONES</span>
+              <div class="master-track"><button class="master-knob" style="--pos:48%"></button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="deck deck-b">
+          <div class="deck-head">
+            <div class="deck-label"><span class="status-dot"></span> DECK B</div>
+            <div class="bpm"><strong id="bpmB">124.0</strong><span>BPM</span></div>
+          </div>
+          <div class="deck-body">
+            <div class="platter-wrap">
+              <div class="platter" id="platterB">
+                <div class="grooves"></div>
+                <div class="record-label label-b">
+                  <div class="label-text">NEON<br>DRIFT</div>
+                  <div class="label-hole"></div>
+                </div>
+              </div>
+              <div class="cue-light"></div>
+            </div>
+            <div class="track">
+              <div class="track-meta">
+                <div>
+                  <p class="track-name" id="trackBName">Neon Skyline</p>
+                  <p class="track-artist" id="trackBArtist">Mira Lane</p>
+                </div>
+                <span class="track-key">F♯M</span>
+              </div>
+              <div class="waveform" id="waveformB"></div>
+              <div class="time-row">
+                <span id="timeB">00:48</span>
+                <span id="remainingB">-03:12</span>
+              </div>
+              <div class="track-progress"><div id="progressB"></div></div>
+            </div>
+          </div>
+          <div class="deck-controls">
+            <button class="transport-btn" id="prevB" title="Rewind"><span class="prev-icon"></span></button>
+            <button class="transport-btn play" id="playB" title="Play deck B"><span class="play-icon"></span></button>
+            <button class="transport-btn" id="cueB" title="Cue deck B"><span>CUE</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="performance">
+        <div class="sample-bank">
+          <div class="section-title"><span>PERFORMANCE PADS</span><div class="mode-tabs"><button class="active">HOT CUE</button><button>SLICER</button><button>LOOP</button></div></div>
+          <div class="pads" id="padsA">
+            <button data-pad="0" data-deck="A"><kbd>Q</kbd><span>CUE 1</span></button>
+            <button data-pad="1" data-deck="A"><kbd>W</kbd><span>CUE 2</span></button>
+            <button data-pad="2" data-deck="A"><kbd>E</kbd><span>CUE 3</span></button>
+            <button data-pad="3" data-deck="A"><kbd>R</kbd><span>CUE 4</span></button>
+            <button data-pad="4" data-deck="A"><kbd>A</kbd><span>ROLL</span></button>
+            <button data-pad="5" data-deck="A"><kbd>S</kbd><span>ROLL</span></button>
+            <button data-pad="6" data-deck="A"><kbd>D</kbd><span>ROLL</span></button>
+            <button data-pad="7" data-deck="A"><kbd>F</kbd><span>ROLL</span></button>
+          </div>
+        </div>
+        <div class="center-status">
+          <div class="sync-status"><span class="sync-dot"></span><strong>SYNC</strong></div>
+          <div class="session-time" id="sessionTime">00:00:00</div>
+        </div>
+        <div class="sample-bank right-bank">
+          <div class="section-title"><span>SAMPLES</span><div class="mode-tabs"><button class="active">SAMPLE</button><button>FX</button></div></div>
+          <div class="pads" id="padsB">
+            <button data-pad="8" data-deck="B"><kbd>U</kbd><span>VOCAL</span></button>
+            <button data-pad="9" data-deck="B"><kbd>I</kbd><span>CLAP</span></button>
+            <button data-pad="10" data-deck="B"><kbd>O</kbd><span>HAT</span></button>
+            <button data-pad="11" data-deck="B"><kbd>P</kbd><span>KICK</span></button>
+            <button data-pad="12" data-deck="B"><kbd>J</kbd><span>FX 1</span></button>
+            <button data-pad="13" data-deck="B"><kbd>K</kbd><span>FX 2</span></button>
+            <button data-pad="14" data-deck="B"><kbd>L</kbd><span>SIREN</span></button>
+            <button data-pad="15" data-deck="B"><kbd>;</kbd><span>TRANS</span></button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span><i class="key-dot">SPACE</i> PLAY / PAUSE</span>
+        <span><i class="key-dot">1—8</i> DECK A PADS</span>
+        <span><i class="key-dot">Q—F</i> CUES</span>
+        <span class="footer-right"><span class="online-dot"></span> AUDIO ENGINE READY</span>
+      </footer>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

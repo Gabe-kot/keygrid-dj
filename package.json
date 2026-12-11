@@ -1,0 +1,7 @@
+{
+  "name": "keygrid-dj",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 4173"
+  }
+}
