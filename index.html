@@ -62,7 +62,7 @@
           <div class="mixer-top">
             <div class="channel">
               <span class="channel-name">A</span>
-              <div class="gain-track"><div class="gain-fill" id="gainFillA"></div><button class="gain-knob" id="gainA" style="--pos: 68%"></button></div>
+              <div class="gain-track"><div class="gain-fill" id="gainFillA"></div><input class="gain-knob" id="gainA" type="range" min="0" max="100" value="68" aria-label="Deck A gain" /></div>
               <span class="tiny-label">GAIN</span>
             </div>
             <div class="meters">
@@ -71,7 +71,7 @@
             </div>
             <div class="channel">
               <span class="channel-name">B</span>
-              <div class="gain-track"><div class="gain-fill" id="gainFillB"></div><button class="gain-knob" id="gainB" style="--pos: 62%"></button></div>
+              <div class="gain-track"><div class="gain-fill" id="gainFillB"></div><input class="gain-knob" id="gainB" type="range" min="0" max="100" value="62" aria-label="Deck B gain" /></div>
               <span class="tiny-label">GAIN</span>
             </div>
           </div>
@@ -95,8 +95,8 @@
 
           <div class="master-row">
             <div class="master-level">
-              <span>MASTER</span>
-              <div class="master-track"><button class="master-knob" style="--pos:72%"></button></div>
+              <label for="masterVolume">MASTER <output id="masterVolumeValue">72%</output></label>
+              <div class="master-track"><input class="master-knob" id="masterVolume" type="range" min="0" max="100" value="72" aria-label="Master volume" /></div>
             </div>
             <div class="master-level phones">
               <span>PHONES</span>

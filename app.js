@@ -3,10 +3,12 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 
 let audioContext;
 let masterGain;
+const channelGains = {};
+const mixerState = { master: 0.72, crossfader: 0.5 };
 let sessionSeconds = 0;
 const deckState = {
-  A: { playing: false, progress: 84, elapsed: 84, duration: 240 },
-  B: { playing: false, progress: 48, elapsed: 48, duration: 240 }
+  A: { playing: false, progress: 84, elapsed: 84, duration: 240, gain: 0.68, step: 0, timer: null },
+  B: { playing: false, progress: 48, elapsed: 48, duration: 240, gain: 0.62, step: 0, timer: null }
 };
 
 function createWaveform(id) {
@@ -30,10 +32,23 @@ function ensureAudio() {
   if (!audioContext) {
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
     masterGain = audioContext.createGain();
-    masterGain.gain.value = 0.055;
     masterGain.connect(audioContext.destination);
+    ["A", "B"].forEach(deck => {
+      channelGains[deck] = audioContext.createGain();
+      channelGains[deck].connect(masterGain);
+    });
+    updateMixerLevels();
   }
   if (audioContext.state === "suspended") audioContext.resume();
+}
+
+function updateMixerLevels() {
+  if (!audioContext) return;
+  const crossfadeA = Math.cos(mixerState.crossfader * Math.PI / 2);
+  const crossfadeB = Math.sin(mixerState.crossfader * Math.PI / 2);
+  masterGain.gain.setTargetAtTime(mixerState.master, audioContext.currentTime, 0.025);
+  channelGains.A.gain.setTargetAtTime(deckState.A.gain * crossfadeA, audioContext.currentTime, 0.025);
+  channelGains.B.gain.setTargetAtTime(deckState.B.gain * crossfadeB, audioContext.currentTime, 0.025);
 }
 
 function playTone(deck, padIndex = 0) {
@@ -52,9 +67,81 @@ function playTone(deck, padIndex = 0) {
   gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.18);
   oscillator.connect(filter);
   filter.connect(gain);
-  gain.connect(masterGain);
+  gain.connect(channelGains[deck]);
   oscillator.start();
   oscillator.stop(audioContext.currentTime + 0.2);
+}
+
+function playKick(deck, time) {
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(135, time);
+  oscillator.frequency.exponentialRampToValueAtTime(48, time + 0.12);
+  gain.gain.setValueAtTime(0.85, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+  oscillator.connect(gain);
+  gain.connect(channelGains[deck]);
+  oscillator.start(time);
+  oscillator.stop(time + 0.25);
+}
+
+function playNoise(deck, time, duration, level, frequency, type) {
+  const buffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * duration), audioContext.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+
+  const source = audioContext.createBufferSource();
+  const filter = audioContext.createBiquadFilter();
+  const gain = audioContext.createGain();
+  source.buffer = buffer;
+  filter.type = type;
+  filter.frequency.value = frequency;
+  gain.gain.setValueAtTime(level, time);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(channelGains[deck]);
+  source.start(time);
+  source.stop(time + duration);
+}
+
+function playBass(deck, time, step) {
+  const notesA = [55, 55, 65.41, 55, 73.42, 65.41, 55, 82.41];
+  const notesB = [49, 49, 58.27, 49, 65.41, 58.27, 49, 73.42];
+  const oscillator = audioContext.createOscillator();
+  const filter = audioContext.createBiquadFilter();
+  const gain = audioContext.createGain();
+  oscillator.type = "triangle";
+  oscillator.frequency.value = (deck === "A" ? notesA : notesB)[step];
+  filter.type = "lowpass";
+  filter.frequency.value = 360;
+  gain.gain.setValueAtTime(0.001, time);
+  gain.gain.exponentialRampToValueAtTime(0.14, time + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+  oscillator.connect(filter);
+  filter.connect(gain);
+  gain.connect(channelGains[deck]);
+  oscillator.start(time);
+  oscillator.stop(time + 0.21);
+}
+
+function startDeckLoop(deck) {
+  const state = deckState[deck];
+  const bpm = Number(document.getElementById(`bpm${deck}`).textContent);
+  const stepDuration = 60000 / bpm / 2;
+  const tick = () => {
+    if (!state.playing) return;
+    const time = audioContext.currentTime + 0.015;
+    const step = state.step % 8;
+    if (step === 0 || step === 4) playKick(deck, time);
+    if (step === 2 || step === 6) playNoise(deck, time, 0.14, 0.2, 1800, "lowpass");
+    playNoise(deck, time, 0.045, step % 2 === 0 ? 0.085 : 0.045, 7600, "highpass");
+    if (step % 2 === 0) playBass(deck, time, step);
+    state.step++;
+    state.timer = window.setTimeout(tick, stepDuration);
+  };
+  tick();
 }
 
 function pulseMeter(deck) {
@@ -95,6 +182,11 @@ function togglePlay(deck) {
   document.getElementById(`play${deck}`).classList.toggle("paused", state.playing);
   document.querySelector(`.deck-${deck.toLowerCase()} .cue-light`).classList.toggle("on", state.playing);
   ensureAudio();
+  if (state.playing) {
+    startDeckLoop(deck);
+  } else {
+    window.clearTimeout(state.timer);
+  }
 }
 
 function triggerPad(button) {
@@ -140,12 +232,32 @@ $$(".eq-knob").forEach(knob => {
 
 let xfaderValue = 50;
 const xfader = document.getElementById("xfader");
+const masterVolume = document.getElementById("masterVolume");
+masterVolume.addEventListener("input", () => {
+  mixerState.master = Number(masterVolume.value) / 100;
+  document.getElementById("masterVolumeValue").textContent = `${masterVolume.value}%`;
+  updateMixerLevels();
+});
+
+["A", "B"].forEach(deck => {
+  const gainControl = document.getElementById(`gain${deck}`);
+  const gainFill = document.getElementById(`gainFill${deck}`);
+  gainControl.addEventListener("input", () => {
+    deckState[deck].gain = Number(gainControl.value) / 100;
+    gainFill.style.setProperty("--gain", `${gainControl.value}%`);
+    updateMixerLevels();
+  });
+  gainFill.style.setProperty("--gain", `${gainControl.value}%`);
+});
+
 xfader.addEventListener("pointerdown", event => {
   xfader.setPointerCapture(event.pointerId);
   const track = xfader.parentElement.getBoundingClientRect();
   const move = moveEvent => {
     xfaderValue = Math.max(0, Math.min(100, ((moveEvent.clientX - track.left) / track.width) * 100));
     xfader.style.setProperty("--xfader", `${xfaderValue}%`);
+    mixerState.crossfader = xfaderValue / 100;
+    updateMixerLevels();
   };
   xfader.addEventListener("pointermove", move);
   xfader.addEventListener("pointerup", () => xfader.removeEventListener("pointermove", move), { once:true });
