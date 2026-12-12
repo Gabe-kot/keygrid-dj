@@ -6,9 +6,14 @@ let masterGain;
 const channelGains = {};
 const mixerState = { master: 0.72, crossfader: 0.5 };
 let sessionSeconds = 0;
+const musicLibrary = [
+  { title: "Midnight Motion", artist: "Glass Houses", src: "assets/midnight-motion.wav", bpm: 128, key: "AM" },
+  { title: "Neon Skyline", artist: "Mira Lane", src: "assets/neon-skyline.wav", bpm: 124, key: "F♯M" },
+  { title: "Chrome Pulse", artist: "Night Circuit", src: "assets/chrome-pulse.wav", bpm: 132, key: "CM" }
+];
 const deckState = {
-  A: { playing: false, progress: 84, elapsed: 84, duration: 240, gain: 0.68, step: 0, timer: null },
-  B: { playing: false, progress: 48, elapsed: 48, duration: 240, gain: 0.62, step: 0, timer: null }
+  A: { playing: false, progress: 84, elapsed: 84, duration: 48, gain: 0.68, step: 0, timer: null, trackIndex: 0, audio: null, mediaSource: null },
+  B: { playing: false, progress: 48, elapsed: 48, duration: 48, gain: 0.62, step: 0, timer: null, trackIndex: 1, audio: null, mediaSource: null }
 };
 
 function createWaveform(id) {
@@ -40,6 +45,35 @@ function ensureAudio() {
     updateMixerLevels();
   }
   if (audioContext.state === "suspended") audioContext.resume();
+}
+
+function loadTrack(deck, trackIndex) {
+  ensureAudio();
+  const state = deckState[deck];
+  if (state.audio) {
+    state.audio.pause();
+  }
+  state.playing = false;
+  const track = musicLibrary[trackIndex];
+  state.trackIndex = trackIndex;
+  state.elapsed = 0;
+  state.duration = 48;
+  state.rotation = 0;
+
+  const audio = new Audio(track.src);
+  audio.loop = true;
+  audio.preload = "auto";
+  const mediaSource = audioContext.createMediaElementSource(audio);
+  mediaSource.connect(channelGains[deck]);
+  state.audio = audio;
+  state.mediaSource = mediaSource;
+
+  document.getElementById(`track${deck}Name`).textContent = track.title;
+  document.getElementById(`track${deck}Artist`).textContent = track.artist;
+  document.getElementById(`bpm${deck}`).textContent = `${track.bpm.toFixed(1)}`;
+  document.querySelector(`.deck-${deck.toLowerCase()} .track-key`).textContent = track.key;
+  document.getElementById(`platter${deck}`).classList.remove("spinning");
+  updateDeck(deck);
 }
 
 function updateMixerLevels() {
@@ -126,6 +160,29 @@ function playBass(deck, time, step) {
   oscillator.stop(time + 0.21);
 }
 
+function playScratchSound(deck, delta) {
+  ensureAudio();
+  const now = audioContext.currentTime;
+  const speed = Math.min(20, Math.max(0.8, Math.abs(delta) * 2));
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  const filter = audioContext.createBiquadFilter();
+  oscillator.type = "sawtooth";
+  oscillator.frequency.setValueAtTime(delta >= 0 ? 180 + speed * 18 : 140 + speed * 12, now);
+  oscillator.frequency.exponentialRampToValueAtTime(delta >= 0 ? 420 + speed * 25 : 55 + speed * 8, now + 0.055);
+  filter.type = "bandpass";
+  filter.frequency.value = 600 + speed * 80;
+  filter.Q.value = 1.8;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.13, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+  oscillator.connect(filter);
+  filter.connect(gain);
+  gain.connect(channelGains[deck]);
+  oscillator.start(now);
+  oscillator.stop(now + 0.065);
+}
+
 function startDeckLoop(deck) {
   const state = deckState[deck];
   const bpm = Number(document.getElementById(`bpm${deck}`).textContent);
@@ -133,6 +190,10 @@ function startDeckLoop(deck) {
   const tick = () => {
     if (!state.playing) return;
     const time = audioContext.currentTime + 0.015;
+    if (state.scratching) {
+      state.timer = window.setTimeout(tick, stepDuration);
+      return;
+    }
     const step = state.step % 8;
     if (step === 0 || step === 4) playKick(deck, time);
     if (step === 2 || step === 6) playNoise(deck, time, 0.14, 0.2, 1800, "lowpass");
@@ -183,9 +244,12 @@ function togglePlay(deck) {
   document.querySelector(`.deck-${deck.toLowerCase()} .cue-light`).classList.toggle("on", state.playing);
   ensureAudio();
   if (state.playing) {
-    startDeckLoop(deck);
+    if (!state.audio) loadTrack(deck, state.trackIndex);
+    state.audio.playbackRate = 1;
+    state.audio.play().catch(() => {});
   } else {
     window.clearTimeout(state.timer);
+    if (state.audio) state.audio.pause();
   }
 }
 
@@ -196,16 +260,84 @@ function triggerPad(button) {
   window.setTimeout(() => button.classList.remove("active"), 160);
 }
 
+function enablePlatterScratch(deck) {
+  const platter = document.getElementById(`platter${deck}`);
+  const state = deckState[deck];
+  let previousAngle = null;
+
+  const angleAt = event => {
+    const rect = platter.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    return Math.atan2(event.clientY - centerY, event.clientX - centerX) * 180 / Math.PI;
+  };
+
+  const normalizeDelta = delta => {
+    if (delta > 180) return delta - 360;
+    if (delta < -180) return delta + 360;
+    return delta;
+  };
+
+  platter.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    platter.setPointerCapture(event.pointerId);
+    platter.classList.add("scratching");
+    platter.classList.remove("spinning");
+    state.scratching = true;
+    ensureAudio();
+    previousAngle = angleAt(event);
+  });
+
+  platter.addEventListener("pointermove", event => {
+    if (previousAngle === null) return;
+    const angle = angleAt(event);
+    const delta = normalizeDelta(angle - previousAngle);
+    previousAngle = angle;
+    state.rotation = (state.rotation || 0) + delta;
+    platter.style.transform = `rotate(${state.rotation}deg)`;
+
+    const secondsMoved = delta / 360 * state.duration;
+    state.elapsed = Math.max(0, Math.min(state.duration, state.elapsed + secondsMoved));
+    if (state.audio) {
+      state.audio.currentTime = state.elapsed;
+      state.audio.playbackRate = Math.max(0.35, Math.min(2.5, 1 + delta / 12));
+      if (state.playing && state.audio.paused) state.audio.play().catch(() => {});
+    }
+    updateDeck(deck);
+    playScratchSound(deck, delta);
+  });
+
+  const stopScratching = event => {
+    if (previousAngle === null) return;
+    if (platter.hasPointerCapture(event.pointerId)) platter.releasePointerCapture(event.pointerId);
+    previousAngle = null;
+    platter.classList.remove("scratching");
+    state.scratching = false;
+    if (state.audio) {
+      state.audio.playbackRate = 1;
+      if (state.playing) state.audio.play().catch(() => {});
+    }
+    platter.style.transform = "";
+    if (state.playing) platter.classList.add("spinning");
+  };
+
+  platter.addEventListener("pointerup", stopScratching);
+  platter.addEventListener("pointercancel", stopScratching);
+}
+
 ["A", "B"].forEach(deck => {
   document.getElementById(`play${deck}`).addEventListener("click", () => togglePlay(deck));
   document.getElementById(`cue${deck}`).addEventListener("click", () => {
     deckState[deck].elapsed = 0;
+    if (deckState[deck].audio) deckState[deck].audio.currentTime = 0;
     updateDeck(deck);
   });
   document.getElementById(`prev${deck}`).addEventListener("click", () => {
     deckState[deck].elapsed = Math.max(0, deckState[deck].elapsed - 8);
+    if (deckState[deck].audio) deckState[deck].audio.currentTime = deckState[deck].elapsed;
     updateDeck(deck);
   });
+  enablePlatterScratch(deck);
 });
 
 $$(".pads button").forEach(button => button.addEventListener("pointerdown", () => triggerPad(button)));
@@ -266,7 +398,11 @@ xfader.addEventListener("pointerdown", event => {
 window.setInterval(() => {
   ["A", "B"].forEach(deck => {
     if (deckState[deck].playing) {
-      deckState[deck].elapsed = (deckState[deck].elapsed + 1) % deckState[deck].duration;
+      if (deckState[deck].audio) {
+        deckState[deck].elapsed = deckState[deck].audio.currentTime % deckState[deck].duration;
+      } else {
+        deckState[deck].elapsed = (deckState[deck].elapsed + 1) % deckState[deck].duration;
+      }
       updateDeck(deck);
     }
     pulseMeter(deck);
@@ -277,3 +413,26 @@ window.setInterval(() => {
 
 updateDeck("A");
 updateDeck("B");
+
+$("#libraryToggle").addEventListener("click", () => {
+  const panel = $("#libraryPanel");
+  panel.classList.toggle("open");
+  panel.setAttribute("aria-hidden", panel.classList.contains("open") ? "false" : "true");
+});
+
+$("#libraryClose").addEventListener("click", () => {
+  $("#libraryPanel").classList.remove("open");
+  $("#libraryPanel").setAttribute("aria-hidden", "true");
+});
+
+$$(".library-track").forEach((button, index) => {
+  button.addEventListener("click", () => {
+    const deck = index === 1 ? "B" : "A";
+    loadTrack(deck, index);
+    $$(".library-track").forEach(track => track.classList.remove("active"));
+    button.classList.add("active");
+  });
+});
+
+loadTrack("A", 0);
+loadTrack("B", 1);

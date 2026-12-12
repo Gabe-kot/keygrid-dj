@@ -16,7 +16,27 @@
             <h1>KEYGRID</h1>
             <p>DJ WORKSTATION</p>
           </div>
-        </header>
+        </div>
+        <button class="library-toggle" id="libraryToggle" type="button">MUSIC LIBRARY <span>3</span></button>
+      </header>
+
+      <aside class="library-panel" id="libraryPanel" aria-label="Music library" aria-hidden="true">
+        <div class="library-head">
+          <div><span>LOCAL COLLECTION</span><strong>ROYALTY-FREE ORIGINALS</strong></div>
+          <button id="libraryClose" type="button" aria-label="Close music library">×</button>
+        </div>
+        <div class="library-grid">
+          <button class="library-track active" data-track="0" type="button">
+            <span class="track-number">01</span><span><strong>Midnight Motion</strong><small>Glass Houses · 128 BPM · 48s</small></span><i>LOAD A</i>
+          </button>
+          <button class="library-track" data-track="1" type="button">
+            <span class="track-number">02</span><span><strong>Neon Skyline</strong><small>Mira Lane · 124 BPM · 48s</small></span><i>LOAD B</i>
+          </button>
+          <button class="library-track" data-track="2" type="button">
+            <span class="track-number">03</span><span><strong>Chrome Pulse</strong><small>Night Circuit · 132 BPM · 48s</small></span><i>LOAD</i>
+          </button>
+        </div>
+      </aside>
 
       <section class="transport">
         <div class="deck deck-a">
