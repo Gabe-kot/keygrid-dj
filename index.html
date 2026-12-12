@@ -26,15 +26,18 @@
           <button id="libraryClose" type="button" aria-label="Close music library">×</button>
         </div>
         <div class="library-grid">
-          <button class="library-track active" data-track="0" type="button">
-            <span class="track-number">01</span><span><strong>Midnight Motion</strong><small>Glass Houses · 128 BPM · 48s</small></span><i>LOAD A</i>
-          </button>
-          <button class="library-track" data-track="1" type="button">
-            <span class="track-number">02</span><span><strong>Neon Skyline</strong><small>Mira Lane · 124 BPM · 48s</small></span><i>LOAD B</i>
-          </button>
-          <button class="library-track" data-track="2" type="button">
-            <span class="track-number">03</span><span><strong>Chrome Pulse</strong><small>Night Circuit · 132 BPM · 48s</small></span><i>LOAD</i>
-          </button>
+          <div class="library-track">
+            <span class="track-number">01</span><span><strong>Midnight Motion</strong><small>Glass Houses · 128 BPM · 48s</small></span>
+            <span class="track-loaders"><button class="load-track loaded" data-track="0" data-deck="A" type="button">A</button><button class="load-track" data-track="0" data-deck="B" type="button">B</button></span>
+          </div>
+          <div class="library-track">
+            <span class="track-number">02</span><span><strong>Neon Skyline</strong><small>Mira Lane · 124 BPM · 48s</small></span>
+            <span class="track-loaders"><button class="load-track" data-track="1" data-deck="A" type="button">A</button><button class="load-track loaded" data-track="1" data-deck="B" type="button">B</button></span>
+          </div>
+          <div class="library-track">
+            <span class="track-number">03</span><span><strong>Chrome Pulse</strong><small>Night Circuit · 132 BPM · 48s</small></span>
+            <span class="track-loaders"><button class="load-track" data-track="2" data-deck="A" type="button">A</button><button class="load-track" data-track="2" data-deck="B" type="button">B</button></span>
+          </div>
         </div>
       </aside>
 
@@ -202,7 +205,7 @@
         <span><i class="key-dot">SPACE</i> PLAY / PAUSE</span>
         <span><i class="key-dot">1—8</i> DECK A PADS</span>
         <span><i class="key-dot">Q—F</i> CUES</span>
-        <span class="footer-right"><span class="online-dot"></span> AUDIO ENGINE READY</span>
+        <span class="footer-right"><span class="online-dot"></span> <span id="audioStatus">AUDIO ENGINE READY</span></span>
       </footer>
     </main>
     <script src="app.js"></script>

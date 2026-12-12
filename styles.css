@@ -98,19 +98,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .library-track {
   min-height:66px;
   display:grid;
-  grid-template-columns:38px 1fr auto;
+  grid-template-columns:38px minmax(0,1fr) auto;
   align-items:center;
   text-align:left;
   border:1px solid #3d424b;
   background:#20232a;
   padding:8px 10px;
 }
-.library-track.active { border-color:var(--acid); }
 .track-number { color:var(--acid);font-size:10px; }
 .library-track strong,.library-track small { display:block; }
 .library-track strong { font-family:Manrope,sans-serif;font-size:12px;margin-bottom:5px; }
 .library-track small { color:var(--muted);font-size:8px; }
-.library-track i { font-size:7px;font-style:normal;color:#aeb3bc;border:1px solid #50555e;padding:6px; }
+.track-loaders { display:flex;gap:4px; }
+.load-track { width:32px;height:32px;border:1px solid #50555e;background:#191c22;color:#aeb3bc;font-size:9px; }
+.load-track.loaded { border-color:var(--acid);color:var(--acid);background:#282f1d; }
+.deck-b .load-track.loaded { border-color:var(--orange);color:var(--orange);background:#30221d; }
 
 .transport {
   display: grid;
@@ -242,6 +244,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .key-dot { color:#abb0b7;font-style:normal;border:1px solid #454a53;padding:3px 5px;margin-right:5px; }
 .footer-right { margin-left:auto;display:flex;align-items:center;gap:7px; }
 .online-dot { width:6px;height:6px;border-radius:50%;background:var(--acid); }
+#audioStatus.error { color:var(--orange); }
 
 @keyframes spin { to { transform:rotate(360deg); } }
 

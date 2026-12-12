@@ -7,9 +7,9 @@ const channelGains = {};
 const mixerState = { master: 0.72, crossfader: 0.5 };
 let sessionSeconds = 0;
 const musicLibrary = [
-  { title: "Midnight Motion", artist: "Glass Houses", src: "assets/midnight-motion.wav", bpm: 128, key: "AM" },
-  { title: "Neon Skyline", artist: "Mira Lane", src: "assets/neon-skyline.wav", bpm: 124, key: "F♯M" },
-  { title: "Chrome Pulse", artist: "Night Circuit", src: "assets/chrome-pulse.wav", bpm: 132, key: "CM" }
+  { title: "Midnight Motion", artist: "Glass Houses", src: "assets/midnight-motion.wav", bpm: 128, key: "AM", duration: 48 },
+  { title: "Neon Skyline", artist: "Mira Lane", src: "assets/neon-skyline.wav", bpm: 124, key: "F♯M", duration: 48 },
+  { title: "Chrome Pulse", artist: "Night Circuit", src: "assets/chrome-pulse.wav", bpm: 132, key: "CM", duration: 48 }
 ];
 const deckState = {
   A: { playing: false, progress: 84, elapsed: 84, duration: 48, gain: 0.68, step: 0, timer: null, trackIndex: 0, audio: null, mediaSource: null },
@@ -48,32 +48,58 @@ function ensureAudio() {
 }
 
 function loadTrack(deck, trackIndex) {
-  ensureAudio();
   const state = deckState[deck];
-  if (state.audio) {
-    state.audio.pause();
-  }
+  window.clearTimeout(state.timer);
+  state.audio?.pause();
   state.playing = false;
   const track = musicLibrary[trackIndex];
   state.trackIndex = trackIndex;
   state.elapsed = 0;
-  state.duration = 48;
+  state.duration = track.duration;
   state.rotation = 0;
 
   const audio = new Audio(track.src);
   audio.loop = true;
   audio.preload = "auto";
-  const mediaSource = audioContext.createMediaElementSource(audio);
-  mediaSource.connect(channelGains[deck]);
   state.audio = audio;
-  state.mediaSource = mediaSource;
+  state.mediaSource = null;
+  audio.addEventListener("loadedmetadata", () => {
+    if (state.audio === audio && Number.isFinite(audio.duration)) {
+      state.duration = audio.duration;
+      updateDeck(deck);
+    }
+  }, { once: true });
 
   document.getElementById(`track${deck}Name`).textContent = track.title;
   document.getElementById(`track${deck}Artist`).textContent = track.artist;
   document.getElementById(`bpm${deck}`).textContent = `${track.bpm.toFixed(1)}`;
   document.querySelector(`.deck-${deck.toLowerCase()} .track-key`).textContent = track.key;
-  document.getElementById(`platter${deck}`).classList.remove("spinning");
+  $("#audioStatus").textContent = "AUDIO ENGINE READY";
+  $("#audioStatus").classList.remove("error");
+  syncDeckControls(deck);
   updateDeck(deck);
+}
+
+function connectTrackAudio(deck) {
+  const state = deckState[deck];
+  if (!state.mediaSource) {
+    state.mediaSource = audioContext.createMediaElementSource(state.audio);
+    state.mediaSource.connect(channelGains[deck]);
+  }
+}
+
+function syncDeckControls(deck) {
+  const state = deckState[deck];
+  document.getElementById(`platter${deck}`).classList.toggle("spinning", state.playing);
+  document.getElementById(`play${deck}`).classList.toggle("paused", state.playing);
+  document.querySelector(`.deck-${deck.toLowerCase()} .cue-light`).classList.toggle("on", state.playing);
+}
+
+function showPlaybackError(error) {
+  console.error("Track playback failed:", error);
+  const status = $("#audioStatus");
+  status.textContent = "TRACK PLAYBACK FAILED";
+  status.classList.add("error");
 }
 
 function updateMixerLevels() {
@@ -238,19 +264,30 @@ function updateDeck(deck) {
 
 function togglePlay(deck) {
   const state = deckState[deck];
-  state.playing = !state.playing;
-  document.getElementById(`platter${deck}`).classList.toggle("spinning", state.playing);
-  document.getElementById(`play${deck}`).classList.toggle("paused", state.playing);
-  document.querySelector(`.deck-${deck.toLowerCase()} .cue-light`).classList.toggle("on", state.playing);
-  ensureAudio();
   if (state.playing) {
-    if (!state.audio) loadTrack(deck, state.trackIndex);
-    state.audio.playbackRate = 1;
-    state.audio.play().catch(() => {});
-  } else {
+    state.playing = false;
     window.clearTimeout(state.timer);
-    if (state.audio) state.audio.pause();
+    state.audio?.pause();
+    syncDeckControls(deck);
+    return;
   }
+
+  if (!state.audio) loadTrack(deck, state.trackIndex);
+  ensureAudio();
+  state.audio.playbackRate = 1;
+  audioContext.resume().then(() => {
+    connectTrackAudio(deck);
+    return state.audio.play();
+  }).then(() => {
+    state.playing = true;
+    syncDeckControls(deck);
+    $("#audioStatus").textContent = "AUDIO ENGINE READY";
+    $("#audioStatus").classList.remove("error");
+  }).catch(error => {
+    state.playing = false;
+    syncDeckControls(deck);
+    showPlaybackError(error);
+  });
 }
 
 function triggerPad(button) {
@@ -425,12 +462,15 @@ $("#libraryClose").addEventListener("click", () => {
   $("#libraryPanel").setAttribute("aria-hidden", "true");
 });
 
-$$(".library-track").forEach((button, index) => {
+$$(".load-track").forEach(button => {
   button.addEventListener("click", () => {
-    const deck = index === 1 ? "B" : "A";
-    loadTrack(deck, index);
-    $$(".library-track").forEach(track => track.classList.remove("active"));
-    button.classList.add("active");
+    const deck = button.dataset.deck;
+    const trackIndex = Number(button.dataset.track);
+    loadTrack(deck, trackIndex);
+    $$(".load-track").forEach(loader => {
+      if (loader.dataset.deck === deck) loader.classList.remove("loaded");
+    });
+    button.classList.add("loaded");
   });
 });
 
